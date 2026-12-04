@@ -73,29 +73,16 @@ def parse_page_chunks(filepath):
     fname = os.path.basename(filepath)
 
     # Determine document slug / prefix
-    if 'Example Author' in fname:
-        doc_slug = 'EX'
-        is_printed_p = True
-    elif 'Example Source' in fname:
-        doc_slug = 'EX-ONE'
-        is_printed_p = False
-    else:
-        m = re.search(r'\((G\d+)\)', fname)
-        if m:
-            doc_slug = m.group(1)
-        else:
-            doc_slug = os.path.splitext(fname)[0][:12]
-        is_printed_p = False
+    doc_slug = os.path.splitext(fname)[0]
 
     for p in pages[1:]:
         header_line, _, body = p.partition(']')
         pdf_page = header_line.strip()
 
         printed_page = None
-        if is_printed_p:
-            m_pr = re.search(r'— printed p\.\s*(\d+)', body)
-            if m_pr:
-                printed_page = m_pr.group(1)
+        m_pr = re.search(r'— printed p\.\s*(\d+)', body)
+        if m_pr:
+            printed_page = m_pr.group(1)
 
         chunks.append({
             'doc_slug': doc_slug,
@@ -242,8 +229,9 @@ def main():
     # Note: If high-quality hand-curated or pre-validated stories exist, merge them
     stories_path = os.path.join(args.out, "stories.md")
     print(f"Writing {stories_path}...")
+    repo_name = os.path.basename(os.path.abspath(args.repo_root))
     with open(stories_path, "w", encoding="utf-8") as f:
-        f.write("# Story index — example-suite\n\n")
+        f.write(f"# Story index — {repo_name}\n\n")
         f.write("Named stories, case studies, and real-world exemplums across the corpus with locators. Gists are paraphrase. See also keywords.md and ideas.md.\n\n")
         f.write("| Story | Theme | Locators | Gist |\n")
         f.write("|---|---|---|---|\n")
@@ -251,17 +239,24 @@ def main():
             locs_str = "; ".join(s['locators'])
             f.write(f"| {s['title']} | {s['theme']} | {locs_str} | {s['gist']} |\n")
         f.write("\n## Sources\n\n")
-        f.write("- **EX**: *Example Book* (Example Author, 2022) — locator: `printed p. N`\n")
-        f.write("- **EX-ONE**: *Example Reviews 2026* — locator: `PDF p. N`\n")
-        f.write("- **DOC-01 … DOC-N**: Example Research notes — locator: `PDF p. N`\n")
+        for filepath in extract_files:
+            stem = os.path.splitext(os.path.basename(filepath))[0]
+            f.write(f"- **{stem}** — `{os.path.relpath(filepath, args.repo_root)}`\n")
 
     # Run check_alt_index.py to verify
-    check_script = os.path.join(args.repo_root, "refresh", "check_alt_index.py")
-    if not os.path.exists(check_script):
-        # try shared-helpers path
-        check_script = "/path/to/skills-plumbing/tools/check_alt_index.py"
+    repo_abs = os.path.abspath(args.repo_root)
+    check_candidates = [
+        os.path.join(repo_abs, "refresh", "check_alt_index.py"),
+    ]
+    plumbing_dir = os.environ.get("SKILLS_PLUMBING")
+    if plumbing_dir:
+        check_candidates.append(os.path.join(plumbing_dir, "tools", "check_alt_index.py"))
+    check_candidates.append(
+        os.path.abspath(os.path.join(repo_abs, "..", "skills-plumbing", "tools", "check_alt_index.py"))
+    )
+    check_script = next((p for p in check_candidates if os.path.exists(p)), None)
 
-    if os.path.exists(check_script):
+    if check_script:
         print("Running validation check_alt_index.py...")
         res = subprocess.run([sys.executable, check_script, "--alt-index", args.out])
         if res.returncode != 0:

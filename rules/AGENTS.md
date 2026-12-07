@@ -68,7 +68,9 @@ Delete this file if the plugin has no cross-skill rules.
   it to the source text, never the reverse.
 - **Work tracking**: do not use `TODO.md`. Actionable work is filed as
   GitHub issues on this repo (title ≤70 chars; body carries background,
-  evidence, and cross-references). In-flight changes ship as PRs or
+  evidence, and cross-references). Always apply one or more appropriate
+  labels by default (`gh label list` + `--label` on `gh issue create`);
+  never leave a GitHub issue unlabelled. In-flight changes ship as PRs or
   commits — never parked in a TODO list. Docs that describe scope or
   status (`README.md`, `AGENTS.md`) stay current instead of
   accumulating TODO sections.

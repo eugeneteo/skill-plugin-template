@@ -55,6 +55,11 @@ Delete this file if the plugin has no cross-skill rules.
        commercial books and research notes).
     4. Validation: Must pass `check_alt_index.py` with zero singletons and zero
        unresolved locators.
+- **Post-Refresh Quality Gate**: Every refresh run must pass `refresh/post-refresh.sh` (`skills-plumbing/tools/post_refresh_gate.py`) across all four pillars:
+  1. **`/folio` sync**: `sources/` → `extracts/` + `coverage/` with zero unextracted or out-of-sync sources.
+  2. **Skill & `alt-index/` enrichment**: `alt-index/` passes strict validation and new/updated extracts are enriched into skills/coverage (or logged as an explicit `pending-enrichment` entry in `refresh/reports/`).
+  3. **Progressive disclosure & token optimisation**: `SKILL.md` body ≤5 KB, `description:` ≤400 chars, zero broken relative routes, and `factinv.py` zero-loss check on refactors.
+  4. **Defensibility & zero-confabulation**: `quote_style_check.py` passes on `skills/`, verbatim claims carry folio page cites, and repo-native verifiers pass.
 - Quote typography is a fidelity contract: text inside quotation
   marks is verbatim from an original source and carries a cite
   (page cite when the source is paginated). The skill's own named

@@ -68,6 +68,15 @@ Whenever new source documents, extracts (`extracts/`), or regulatory guidance ch
 - Rerun the alternative index prompt (`<path-to-skills-plumbing>/prompts/alt-index.md`) to regenerate `alt-index/keywords.md`, `alt-index/ideas.md`, `alt-index/stories.md`, and `alt-index/similar.md` (via `simindex.py`).
 - Maintain index currency so that cross-document synthesis and page-anchored locators remain synchronized with the underlying extracts.
 
+## Post-Refresh Quality Gate
+
+Every refresh run must pass `refresh/post-refresh.sh` (wrapping `skills-plumbing/tools/post_refresh_gate.py`) across four pillars before committing:
+
+1. **`/folio` sync**: `sources/` is extracted to `extracts/` and `coverage/` with zero unextracted or out-of-sync sources.
+2. **Skill & `alt-index/` enrichment**: `alt-index/` passes strict checks and new/updated extracts are reflected in skills and `coverage/`, or an explicit `pending-enrichment` entry is recorded in `refresh/reports/`.
+3. **Progressive disclosure & token optimisation**: every `SKILL.md` body is ≤5 KB, `description:` is ≤400 chars, all relative markdown routes resolve, and `factinv.py` confirms zero fact loss on refactors.
+4. **Defensibility & zero-confabulation**: `quote_style_check.py` passes on `skills/`, verbatim claims carry folio page cites, and repo-native verifiers pass.
+
 ## Work tracking & docs currency
 
 No `TODO.md` — actionable work lives as GitHub issues; changes land as
